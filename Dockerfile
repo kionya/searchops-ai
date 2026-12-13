@@ -39,6 +39,7 @@ RUN rm -rf /app/apps/web /app/docs
 
 EXPOSE 8000
 USER node
+# 운영 이미지 정본은 apps/api/Dockerfile(api-image.yml). 이 파일은 compose 용.
 # 기본값은 API. SEARCHOPS_INLINE_WORKER=1 이면 같은 컨테이너에서 워커도 돈다(scripts/start-api.sh).
 # compose 는 command 로 api·worker 를 따로 덮어쓴다.
 CMD ["sh", "scripts/start-api.sh"]
