@@ -10,9 +10,19 @@ import {
 
 import { apiFetch } from "./api-client";
 import { getApiBaseUrl } from "./api-base-url";
+import { getCurrentProviderUser } from "./provider-accounts";
 import { demoSite } from "./work-order-board";
 
 export const defaultOrganizationId = "org_demo";
+
+/** API 경로에 넣을 조직. 로그인한 사람의 조직이 먼저고, 없을 때만 데모 조직(로컬·fixture). */
+export async function currentOrganizationId(): Promise<string> {
+  try {
+    return (await getCurrentProviderUser()).organizationId;
+  } catch {
+    return defaultOrganizationId;
+  }
+}
 export const siteRegistrationCreatedAt = "2026-01-01T00:00:00.000Z";
 
 export type SiteRegistryMode = "api" | "database" | "fixture";
@@ -184,7 +194,7 @@ export async function loadSiteRegistry(searchParams?: SiteRegistrationSearchPara
   }
 
   try {
-    const response = await apiFetch(`${apiBaseUrl}/organizations/${defaultOrganizationId}/sites`, {
+    const response = await apiFetch(`${apiBaseUrl}/organizations/${await currentOrganizationId()}/sites`, {
       cache: "no-store"
     });
 
@@ -245,7 +255,7 @@ export async function createSiteInRegistry(formData: FormData): Promise<{
     return { mode: "fixture", redirectPath: null, site: draft };
   }
 
-  const response = await apiFetch(`${apiBaseUrl}/organizations/${defaultOrganizationId}/sites/register`, {
+  const response = await apiFetch(`${apiBaseUrl}/organizations/${await currentOrganizationId()}/sites/register`, {
     body: JSON.stringify(registrationRequest),
     cache: "no-store",
     headers: {

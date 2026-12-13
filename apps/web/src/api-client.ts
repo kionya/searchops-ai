@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 
 import { getApiBaseUrl } from "./api-base-url";
+import { getSupabaseServerClient } from "./supabase-server";
 
 export { getApiBaseUrl };
 
@@ -55,12 +56,32 @@ export function getApiAuthHeaders(): Record<string, string> {
 export async function apiFetch(input: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
   if (!headers.has("authorization")) {
-    for (const [key, value] of Object.entries(getApiAuthHeaders())) {
+    // 로그인한 사람의 토큰이 먼저다. 서비스 토큰은 데모 조직(org_demo) 소속이라 운영 API 가
+    // 실제 사이트 요청을 거절한다(2026-12-13: GEO·컴플라이언스·스키마 등 화면 기능 전부 실패).
+    const userToken = await currentUserAccessToken();
+    const auth: Record<string, string> = userToken === null ? getApiAuthHeaders() : { authorization: `Bearer ${userToken}` };
+    for (const [key, value] of Object.entries(auth)) {
       headers.set(key, value);
     }
   }
 
   return fetch(input, { cache: "no-store", ...init, headers });
+}
+
+/** 요청 범위 밖(쿠키 없음)이거나 로그인하지 않았으면 null. */
+async function currentUserAccessToken(): Promise<string | null> {
+  try {
+    const supabase = await getSupabaseServerClient();
+    if (supabase === null) {
+      return null;
+    }
+    // getClaims() 를 먼저 불러야 라우트 핸들러에서도 세션이 잡힌다(app/api/deployment 와 같은 순서).
+    await supabase.auth.getClaims();
+    const token = (await supabase.auth.getSession()).data.session?.access_token?.trim();
+    return token ? token : null;
+  } catch {
+    return null;
+  }
 }
 
 export class ApiAuthenticationRequiredError extends Error {

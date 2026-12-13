@@ -8,7 +8,7 @@ import {
 
 import { apiFetch } from "./api-client";
 import { getApiBaseUrl } from "./api-base-url";
-import { defaultOrganizationId } from "./site-registry";
+import { currentOrganizationId, defaultOrganizationId } from "./site-registry";
 import { formatKstDateTime } from "./data-freshness";
 
 export type InviteOperationsSource = "api" | "fixture";
@@ -64,7 +64,7 @@ export async function loadInviteOperations(): Promise<InviteOperationsData> {
 
   try {
     const response = await apiFetch(
-      `${apiBaseUrl}/organizations/${defaultOrganizationId}/invites`,
+      `${apiBaseUrl}/organizations/${await currentOrganizationId()}/invites`,
       { cache: "no-store" },
     );
     if (!response.ok) {
@@ -98,7 +98,7 @@ export async function createInvitation(
 
   try {
     const response = await apiFetch(
-      `${apiBaseUrl}/organizations/${defaultOrganizationId}/invites`,
+      `${apiBaseUrl}/organizations/${await currentOrganizationId()}/invites`,
       {
         body: JSON.stringify({ email, role }),
         cache: "no-store",
@@ -130,7 +130,7 @@ export async function revokeInvitation(invitationId: string): Promise<InviteWrit
 
   try {
     const response = await apiFetch(
-      `${apiBaseUrl}/organizations/${defaultOrganizationId}/invites/${encodeURIComponent(invitationId)}/revoke`,
+      `${apiBaseUrl}/organizations/${await currentOrganizationId()}/invites/${encodeURIComponent(invitationId)}/revoke`,
       { cache: "no-store", method: "POST" },
     );
     if (response.status === 404) {
