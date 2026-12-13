@@ -214,7 +214,34 @@ describe("closeIssuesForGoneUrls", () => {
     const { calls, client } = createClient({ issues: [] });
     await closeIssuesForGoneUrls(client, { siteId: SITE, urls: [gone] });
     expect(calls.schemaUpdates).toEqual([
-      { data: { status: "resolved" }, where: { pageUrl: { in: [gone] }, siteId: SITE, status: "open" } }
+      {
+        data: { status: "resolved" },
+        where: {
+          pageUrl: {
+            in: [gone, "https://gowoonmom.co.kr/web/sub/doctor", "http://www.gowoonmom.co.kr/web/sub/doctor", "http://gowoonmom.co.kr/web/sub/doctor"]
+          },
+          siteId: SITE,
+          status: "open"
+        }
+      }
+    ]);
+  });
+
+  // 옛 주소 점검은 https://www.<domain> 한 형태로만 넘긴다. 문제는 크롤 당시 주소(apex·http)로 저장돼 있어
+  // 글자 비교로는 영영 안 닫혔다(고운몸 /web/sub/* 7건이 11월 내내 열려 있던 정황).
+  it("matches stored apex or http urls of the normalized gone url, including in_review issues", async () => {
+    const gone = "https://www.gowoonmom.co.kr/web/sub/doctor";
+    const { calls, client } = createClient({
+      issues: [
+        issue({ id: "apex", urlRecord: { crawlRunId: "crawl_old", statusCode: 200, url: "https://gowoonmom.co.kr/web/sub/doctor" } }),
+        issue({ id: "http", status: "in_review", urlRecord: { crawlRunId: "crawl_old", statusCode: 200, url: "http://gowoonmom.co.kr/web/sub/doctor" } }),
+        issue({ id: "kept", status: "ignored", urlRecord: { crawlRunId: "crawl_old", statusCode: 200, url: "http://www.gowoonmom.co.kr/web/sub/doctor" } })
+      ]
+    });
+    await closeIssuesForGoneUrls(client, { siteId: SITE, urls: [gone] });
+    expect(calls.issueUpdates).toEqual([
+      { data: { status: "resolved" }, where: { id: "apex" } },
+      { data: { status: "resolved" }, where: { id: "http" } }
     ]);
   });
 
