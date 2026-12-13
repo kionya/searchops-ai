@@ -16,7 +16,7 @@ import {
   codeTextStyle,
   pillStyle
 } from "../../../../src/dashboard-table-styles";
-import { formatBooleanLabel, formatStatusLabel } from "../../../../src/korean-labels";
+import { formatDataSourceLabel, formatBooleanLabel, formatStatusLabel } from "../../../../src/korean-labels";
 import {
   formatConnectorLiveSetupStatus,
   findPageSpeedLiveSetupCheck,
@@ -48,16 +48,19 @@ import {
 import { loadProtectedConnectorPageData } from "../../../../src/connector-page-data";
 import {
   canManageProviderAccounts,
+  canRunConnectorSync,
   filterGoogleProviderAccounts,
   formatProviderAccountProvider,
   getCurrentProviderUser,
 } from "../../../../src/provider-accounts";
 import {
   deleteSiteConnectorAction,
+  runConnectorSyncAction,
   saveSiteConnectorAction,
 } from "./actions";
 import {
   ConnectorBindingSubmitButton,
+  ProviderSyncSubmitButton,
 } from "./submit-button";
 import bindingStyles from "./bindings.module.css";
 
@@ -147,7 +150,12 @@ export default async function ConnectorsPage({ params, searchParams }: Connector
         pageSpeedCheck={pageSpeedSetupCheck}
         source={liveSetupData.source}
       />
-      <AutoSyncStatusPanel latestRun={history.runs[0] ?? null} />
+      <AutoSyncStatusPanel
+        canRunSync={canRunConnectorSync(userContext.role)}
+        latestRun={history.runs[0] ?? null}
+        siteId={siteId}
+        syncStatus={triggerSearchParams.sync}
+      />
       <section aria-label="커넥터 동기화 실행" className="searchops-table-section">
         <header className="searchops-table-head">
           <div>
@@ -170,7 +178,7 @@ export default async function ConnectorsPage({ params, searchParams }: Connector
               color: history.source === "fixture" ? "#3730a3" : "#047857"
             }}
           >
-            {history.source === "database" ? "실데이터 (DB 직접)" : history.source === "api" ? "API 데이터" : "데모 데이터"}
+            {formatDataSourceLabel(history.source)}
           </span>
         </header>
         <div className="searchops-table-scroll">
@@ -743,27 +751,58 @@ function formatSiteConnectorStatus(status: SiteConnector["status"]): string {
   }[status];
 }
 
-// "지금 동기화" 버튼을 없앴다. 버튼은 BullMQ 큐에 넣기만 하는데 큐를 소비할 워커가 어디에도
-// 떠 있지 않아 작업이 영원히 queued 로 남았다(docs/API_DEPLOYMENT.md "즉시 동기화").
-// 실제 동기화는 batch-crawl 워크플로가 매일 한다. 워커를 띄우면 버튼을 되살려라.
-function AutoSyncStatusPanel({ latestRun }: { readonly latestRun: ConnectorSyncRun | null }) {
+// "지금 동기화" — API 컨테이너의 인라인 워커(SEARCHOPS_INLINE_WORKER=1, 2026-12-13)가 큐를 처리한다.
+// 워커가 못 하면 새벽 배치가 반영하고, 1시간 넘게 대기면 아침 요약이 경고한다.
+function AutoSyncStatusPanel({
+  canRunSync,
+  latestRun,
+  siteId,
+  syncStatus
+}: {
+  readonly canRunSync: boolean;
+  readonly latestRun: ConnectorSyncRun | null;
+  readonly siteId: string;
+  readonly syncStatus: string | undefined;
+}) {
+  const action = runConnectorSyncAction.bind(null, siteId);
   return (
     <section aria-label="커넥터 자동 동기화" style={triggerPanelStyle}>
       <div>
-        <h3 style={{ fontSize: 18, margin: 0 }}>자동 동기화</h3>
+        <h3 style={{ fontSize: 18, margin: 0 }}>동기화</h3>
         <p style={{ ...mutedTextStyle, fontSize: 14, marginTop: 6 }}>
           매일 03시(KST) 배치가 GA4·Search Console·PageSpeed·Bing 을 자동으로 동기화합니다.
           {latestRun === null
             ? " 아직 동기화 기록이 없습니다."
             : ` 마지막 실행: ${formatDateTime(latestRun.startedAt)} (${formatStatusLabel(latestRun.status)}).`}
         </p>
-        <p style={{ ...mutedTextStyle, fontSize: 13, margin: "6px 0 0" }}>
-          즉시 동기화가 필요하면 GitHub Actions 의 batch-crawl 워크플로를 수동 실행하세요.
-        </p>
+        {syncStatus === "queued" ? (
+          <p style={{ color: "#047857", fontSize: 14, margin: "6px 0 0" }}>
+            동기화를 요청했습니다. 보통 몇 분 안에 끝납니다. 처리되지 못하면 새벽 3시 자동 수집에서 반영됩니다.
+          </p>
+        ) : syncStatus === "failed" ? (
+          <p style={{ color: "#b91c1c", fontSize: 14, margin: "6px 0 0" }}>동기화 요청에 실패했습니다. 잠시 뒤 다시 시도하세요.</p>
+        ) : null}
       </div>
+      {canRunSync ? (
+        <form action={action}>
+          {(["gsc", "ga4", "pagespeed", "bing"] as const).map((provider) => (
+            <input key={provider} name="providers" type="hidden" value={provider} />
+          ))}
+          <ProviderSyncSubmitButton label="지금 동기화" style={syncNowButtonStyle} />
+        </form>
+      ) : null}
     </section>
   );
 }
+
+const syncNowButtonStyle = {
+  background: "var(--so-accent, #2563eb)",
+  border: 0,
+  borderRadius: 8,
+  color: "#fff",
+  fontWeight: 600,
+  padding: "10px 16px"
+} as const;
 
 function RunStatusPill({
   label,

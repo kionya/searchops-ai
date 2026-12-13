@@ -11,7 +11,7 @@ import {
   codeTextStyle,
   pillStyle
 } from "../../../src/dashboard-table-styles";
-import { formatStatusLabel } from "../../../src/korean-labels";
+import { formatDataSourceLabel, formatStatusLabel } from "../../../src/korean-labels";
 import {
   formatDeadLetterDate,
   getDeadLetterClearFeedback,
@@ -98,11 +98,11 @@ export default async function DeadLetterOperationsPage({
             <span
               style={{
                 ...pillStyle,
-                background: operations.source === "api" ? "#ecfdf5" : "#eef2ff",
-                color: operations.source === "api" ? "#047857" : "#3730a3",
+                background: operations.source !== "fixture" ? "#ecfdf5" : "#eef2ff",
+                color: operations.source !== "fixture" ? "#047857" : "#3730a3",
               }}
             >
-              {operations.source === "api" ? "API 데이터" : "데모 데이터"}
+              {formatDataSourceLabel(operations.source)}
             </span>
           </header>
           <div className="searchops-table-scroll">

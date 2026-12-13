@@ -12,6 +12,7 @@ const concurrency = 4;
 // 응답 없는 주소가 이만큼 쌓이면 사이트 장애로 보고 멈춘다 — 잡 타임아웃(30분) 전에 끝내기 위해서.
 const unknownStopCount = 20;
 const tableRows = 30;
+export const minBrokenTraffic = 2;
 
 export function classifyLegacyUrl(
   originalUrl: string,
@@ -45,7 +46,9 @@ export function buildLegacyWorkOrderDrafts(
   domain: string,
   checks: readonly Check[],
 ): { readonly broken: SourceWorkOrderDraft | null; readonly homeOnly: SourceWorkOrderDraft | null } {
-  const broken = checks.filter((check) => check.outcome === "broken");
+  // 4주 노출+방문이 1 이하인 404 는 할 일로 만들지 않는다 — 분석 기록의 잘린 경로("/index.p")까지
+  // P0 로 올라와 아침 요약을 차지했다(2026-12-13). 방문이 있는 주소는 그대로 잡는다.
+  const broken = checks.filter((check) => check.outcome === "broken" && check.traffic >= minBrokenTraffic);
   const homeOnly = checks.filter((check) => check.outcome === "home_only");
   return {
     broken:

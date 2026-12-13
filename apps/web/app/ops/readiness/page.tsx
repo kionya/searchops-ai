@@ -1,3 +1,4 @@
+import { formatDataSourceLabel } from "../../../src/korean-labels";
 import Link from "next/link";
 
 import {
@@ -77,11 +78,11 @@ export default async function OperationalReadinessPage() {
             <span
               style={{
                 ...pillStyle,
-                background: dashboard.source === "api" ? "#ecfdf5" : "#eef2ff",
-                color: dashboard.source === "api" ? "#047857" : "#3730a3",
+                background: dashboard.source !== "fixture" ? "#ecfdf5" : "#eef2ff",
+                color: dashboard.source !== "fixture" ? "#047857" : "#3730a3",
               }}
             >
-              {dashboard.source === "api" ? "API 데이터" : "데모 데이터"}
+              {formatDataSourceLabel(dashboard.source)}
             </span>
           </header>
 

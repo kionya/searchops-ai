@@ -3,7 +3,6 @@ import {
   CreateComplianceFlagWorkOrderResponseSchema,
   CreateComplianceReviewResponseSchema,
   ComplianceFlagSchema,
-  RecheckComplianceFlagResponseSchema,
   type ComplianceFlag,
   type ComplianceFlagStatus,
   type Site
@@ -180,8 +179,10 @@ export async function loadComplianceDashboard(site: Site): Promise<ComplianceDas
   }
 }
 
-export async function createComplianceReviewFromFixture(
+/** 사람이 붙여 넣은 문구를 검수한다. 예전엔 고정 데모 문구로 운영 DB 에 가짜 플래그를 쌓았다(2026-12-13). */
+export async function createComplianceReviewFromText(
   site: Site,
+  text: string,
 ): Promise<ComplianceReviewCreateResult> {
   const apiBaseUrl = getApiBaseUrl();
   if (apiBaseUrl === null) {
@@ -202,12 +203,10 @@ export async function createComplianceReviewFromFixture(
           industry: site.industry ?? "medical",
           publishState: "draft",
           siteId: site.id,
-          source: "fixture",
-          subjectId: "fixture-medical-page",
+          source: "manual",
           subjectType: "page_copy",
-          text: "우리 의료 클리닉은 보장된 치료 결과를 제공하며 완전히 안전합니다.",
-          title: "데모 의료 서비스 초안",
-          url: `https://${site.domain}/services/botox`
+          text,
+          title: "직접 붙여 넣은 문구"
         }),
         cache: "no-store",
         headers: {
@@ -324,63 +323,6 @@ export async function updateComplianceFlagStatus(
       flagId,
       source: "api",
       status: "failed"
-    };
-  }
-}
-
-export async function recheckComplianceFlagWithFixtureRevision(
-  flagId: string,
-): Promise<ComplianceRecheckResult> {
-  const apiBaseUrl = getApiBaseUrl();
-  if (apiBaseUrl === null) {
-    return {
-      errorMessage: null,
-      flagId,
-      resolved: true,
-      source: "fixture",
-      status: "fixture",
-      workOrderStatus: null
-    };
-  }
-
-  try {
-    const response = await apiFetch(
-      `${apiBaseUrl}/compliance-flags/${encodeURIComponent(flagId)}/recheck`,
-      {
-        body: JSON.stringify({
-          evaluatedAt: new Date().toISOString(),
-          source: "work_order",
-          text:
-            "이 클리닉은 결과를 약속하지 않고 상담 절차, 가능한 불편감, 개인차를 설명합니다."
-        }),
-        cache: "no-store",
-        headers: {
-          "content-type": "application/json"
-        },
-        method: "POST"
-      },
-    );
-    if (!response.ok) {
-      throw new Error(`컴플라이언스 재검수 요청 실패: ${response.status}`);
-    }
-
-    const output = RecheckComplianceFlagResponseSchema.parse(await response.json());
-    return {
-      errorMessage: null,
-      flagId: output.complianceFlag.id,
-      resolved: output.resolved,
-      source: "api",
-      status: output.resolved ? "resolved" : "still_open",
-      workOrderStatus: output.workOrder?.status ?? null
-    };
-  } catch (error) {
-    return {
-      errorMessage: error instanceof Error ? error.message : "컴플라이언스 재검수 요청에 실패했습니다",
-      flagId,
-      resolved: false,
-      source: "api",
-      status: "failed",
-      workOrderStatus: null
     };
   }
 }
