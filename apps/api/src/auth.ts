@@ -152,6 +152,54 @@ export function createHmacJwtIdpTokenVerifier({
   };
 }
 
+/**
+ * 사람 로그인 토큰(primary — 운영은 Supabase JWKS)과 프로그램용 서비스 토큰(HS256, 별도 비밀)을 함께 받는다.
+ * agent-caio 같은 프로그램은 사람 로그인을 할 수 없어 운영 API 에 붙을 길이 없었다(2026-12-13).
+ * 서비스 비밀로 서명한 토큰은 token_use: "service" 여야 한다 — 같은 비밀로 사람 토큰을 꾸며 쓰지 못하게.
+ * 서비스 비밀로 검증이 안 되는 HS256 은 primary 로 넘긴다(primary 가 HS256 IdP 인 로컬 구성 보존).
+ */
+export function createServiceTokenAwareVerifier({
+  currentTime,
+  primary,
+  serviceSecret,
+}: {
+  readonly currentTime?: () => Date;
+  readonly primary: IdpTokenVerifier | undefined;
+  readonly serviceSecret: string;
+}): IdpTokenVerifier {
+  const service = createHmacJwtIdpTokenVerifier({
+    audience: undefined,
+    ...(currentTime === undefined ? {} : { currentTime }),
+    issuer: undefined,
+    provider: "service",
+    secret: serviceSecret,
+  });
+  return {
+    verify(token) {
+      const header = parseJwtSegment(token.split(".")[0] ?? "");
+      if (header.alg === "HS256") {
+        let claims: IdpClaimMappingInput;
+        try {
+          claims = service.verify(token);
+        } catch (error) {
+          if (primary !== undefined) {
+            return primary.verify(token);
+          }
+          throw error;
+        }
+        if (claims.principalType !== "service") {
+          throw new AuthVerificationError("HS256 bearer tokens signed with the service secret must be service tokens.");
+        }
+        return claims;
+      }
+      if (primary === undefined) {
+        throw new AuthVerificationError("Bearer token is not a service token.");
+      }
+      return primary.verify(token);
+    },
+  };
+}
+
 export function createJwksIdpTokenVerifier({
   audience,
   currentTime = () => new Date(),

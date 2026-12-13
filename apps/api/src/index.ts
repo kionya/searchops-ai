@@ -16,6 +16,7 @@ import {
 import {
   createHmacJwtIdpTokenVerifier,
   createJwksIdpTokenVerifier,
+  createServiceTokenAwareVerifier,
   createRequestAuthContextResolver,
   parseJwksJson
 } from "./auth.js";
@@ -119,7 +120,7 @@ const rateLimitEnabled = env.SEARCHOPS_RATE_LIMIT_ENABLED ?? (env.NODE_ENV === "
 const rateLimitStore = rateLimitEnabled
   ? createIoredisApiRateLimitStore({ redisUrl: env.REDIS_URL })
   : undefined;
-const deploymentTokenVerifier =
+const idpTokenVerifier =
   env.SEARCHOPS_IDP_JWKS_JSON === undefined
     ? env.SEARCHOPS_IDP_JWT_HS256_SECRET === undefined
       ? undefined
@@ -135,6 +136,10 @@ const deploymentTokenVerifier =
         jwks: parseJwksJson(env.SEARCHOPS_IDP_JWKS_JSON),
         provider: "deployment_idp"
       });
+const deploymentTokenVerifier =
+  env.SEARCHOPS_SERVICE_JWT_HS256_SECRET === undefined
+    ? idpTokenVerifier
+    : createServiceTokenAwareVerifier({ primary: idpTokenVerifier, serviceSecret: env.SEARCHOPS_SERVICE_JWT_HS256_SECRET });
 const authContextResolver =
   deploymentTokenVerifier === undefined
     ? undefined

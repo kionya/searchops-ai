@@ -59,6 +59,10 @@ services:
       # Supabase 사용자 토큰의 aud 는 항상 이 값이다.
       - key: SEARCHOPS_IDP_AUDIENCE
         value: authenticated
+      # 프로그램(agent-caio 등)이 붙을 때 쓰는 서비스 토큰 서명 비밀(32자 이상). 그쪽 .env 에도 같은 값.
+      # 없으면 사람 로그인 토큰만 받는다.
+      - key: SEARCHOPS_SERVICE_JWT_HS256_SECRET
+        sync: false
 
       # ── 커넥터(GSC/GA4) ────────────────────────────────────────────────
       - key: SEARCHOPS_CREDENTIAL_STORAGE_MODE
