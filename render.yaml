@@ -89,6 +89,19 @@ services:
       - key: SEARCHOPS_PUBLIC_APP_URL
         sync: false
 
+      # ── 화면 버튼 처리(인라인 워커) ──────────────────────────────────────
+      # 별도 워커 서비스(유료) 대신 이 컨테이너에서 큐 워커를 함께 돌린다(scripts/start-api.sh).
+      # 무료 인스턴스는 15분 무접속이면 잠들어 긴 작업이 끊길 수 있다 — 그 몫은 새벽 배치가 메운다.
+      - key: SEARCHOPS_INLINE_WORKER
+        value: "1"
+      # AI 측정 버튼을 쓰려면 엔진 키를 여기에도 넣는다(GitHub secret 과 같은 값). 없으면 그 엔진만 실패로 남는다.
+      - key: SEARCHOPS_GEO_CHATGPT_API_KEY
+        sync: false
+      - key: SEARCHOPS_GEO_CLAUDE_API_KEY
+        sync: false
+      - key: SEARCHOPS_GEO_GEMINI_API_KEY
+        sync: false
+
   - type: keyvalue
     name: searchops-keyvalue
     plan: free

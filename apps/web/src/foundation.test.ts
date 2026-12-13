@@ -327,7 +327,7 @@ describe("web foundation", () => {
       }),
     ).toEqual({
       crawlRunId: "crawl_123",
-      message: "초기 crawl이 대기열에 등록됐습니다.",
+      message: "첫 수집을 요청했습니다. 보통 몇 분 안에 끝납니다. 서버가 처리하지 못하면 매일 새벽 3시 자동 수집에서 반영됩니다.",
       tone: "info"
     });
     expect(getInitialCrawlFeedback({ crawl: "completed" })).toBeNull();

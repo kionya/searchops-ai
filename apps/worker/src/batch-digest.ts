@@ -46,7 +46,13 @@ async function main(): Promise<void> {
           select: { metadata: true },
           where: { eventType: "daily_digest", siteId: site.id }
         });
+        // 7일 안에 요청돼 1시간 넘게 대기 중인 것만 — 워커가 없던 시절의 묵은 행으로 매일 울리지 않게.
+        const stuckWindow = { gte: new Date(now.getTime() - 7 * 86_400_000), lt: new Date(now.getTime() - 3_600_000) };
+        const stuckRequests =
+          (await prisma.crawlRun.count({ where: { siteId: site.id, startedAt: stuckWindow, status: "queued" } })) +
+          (await prisma.connectorSyncRun.count({ where: { siteId: site.id, startedAt: stuckWindow, status: "queued" } }));
         const warnings = collectDigestWarnings({
+          stuckRequests,
           freshnessItems: freshness === null ? [] : summarizeDataFreshness(freshness, now),
           lastCrawlPages: freshness?.lastCrawl?.pagesProcessed ?? null,
           legacyBrokenTitle: board.candidates.find((candidate) => candidate.sourceKey?.endsWith(":broken") ?? false)?.title ?? null

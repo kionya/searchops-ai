@@ -74,6 +74,8 @@ export function collectDigestWarnings(input: {
   readonly legacyBrokenTitle: string | null;
   readonly lastCrawlPages: number | null;
   readonly freshnessItems: readonly { readonly key: string; readonly label: string; readonly tone: FreshnessTone }[];
+  /** 화면 버튼으로 요청했는데 1시간 넘게 "대기 중"인 크롤·동기화 수. 워커가 죽어 있다는 신호다. */
+  readonly stuckRequests?: number;
 }): readonly DigestWarning[] {
   const warnings: DigestWarning[] = [];
   if (input.legacyBrokenTitle !== null) {
@@ -81,6 +83,12 @@ export function collectDigestWarnings(input: {
   }
   if (input.lastCrawlPages !== null && input.lastCrawlPages <= 1) {
     warnings.push({ key: "crawl-blocked", text: "어젯밤 크롤이 1페이지만 읽었어요 — 호스팅 차단 의심" });
+  }
+  if ((input.stuckRequests ?? 0) > 0) {
+    warnings.push({
+      key: "stuck-requests",
+      text: `화면에서 요청한 작업 ${input.stuckRequests}건이 1시간 넘게 처리되지 않았어요 — 처리 서버(워커) 확인 필요, 새벽 자동 수집으로는 반영됨`
+    });
   }
   for (const item of input.freshnessItems) {
     const text = toneText[item.tone];

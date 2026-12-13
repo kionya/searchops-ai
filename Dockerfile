@@ -39,5 +39,6 @@ RUN rm -rf /app/apps/web /app/docs
 
 EXPOSE 8000
 USER node
-# 기본값은 API. worker 는 compose 에서 command 로 덮어쓴다.
-CMD ["node", "apps/api/dist/index.js"]
+# 기본값은 API. SEARCHOPS_INLINE_WORKER=1 이면 같은 컨테이너에서 워커도 돈다(scripts/start-api.sh).
+# compose 는 command 로 api·worker 를 따로 덮어쓴다.
+CMD ["sh", "scripts/start-api.sh"]

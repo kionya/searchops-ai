@@ -105,4 +105,15 @@ describe("collectDigestWarnings", () => {
   it("returns nothing when all is fine", () => {
     expect(collectDigestWarnings({ freshnessItems: [], lastCrawlPages: 25, legacyBrokenTitle: null })).toEqual([]);
   });
+
+  it("warns when button requests sit queued (worker down)", () => {
+    const warnings = collectDigestWarnings({ freshnessItems: [], lastCrawlPages: 25, legacyBrokenTitle: null, stuckRequests: 2 });
+    expect(warnings).toEqual([
+      {
+        key: "stuck-requests",
+        text: "화면에서 요청한 작업 2건이 1시간 넘게 처리되지 않았어요 — 처리 서버(워커) 확인 필요, 새벽 자동 수집으로는 반영됨"
+      }
+    ]);
+    expect(collectDigestWarnings({ freshnessItems: [], lastCrawlPages: 25, legacyBrokenTitle: null, stuckRequests: 0 })).toEqual([]);
+  });
 });
