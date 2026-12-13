@@ -4,8 +4,10 @@ import type { SourceWorkOrderDraft } from "@searchops/db";
 
 export type LegacyUrlOutcome = "ok" | "home_only" | "broken" | "unknown";
 
-// 2026-11-15 고운몸 실측 후보 255개. 잘리면 그날의 broken 0 을 "해결"로 믿지 않는다(아래).
-export const legacyCandidateLimit = 400;
+// 2026-11-15 고운몸 실측 후보 255개 → 12-12 에 400 을 넘어 매일 잘렸다. 잘리면 그날의 broken 0 을
+// "해결"로 믿지 않아(아래) 이미 고친 404 할 일이 아침 요약에 계속 남았다. 400건 = 49초 실측이라
+// 2000건(약 4분)도 잡 타임아웃 30분 안이다.
+export const legacyCandidateLimit = 2000;
 const concurrency = 4;
 // 응답 없는 주소가 이만큼 쌓이면 사이트 장애로 보고 멈춘다 — 잡 타임아웃(30분) 전에 끝내기 위해서.
 const unknownStopCount = 20;
@@ -138,6 +140,8 @@ export interface RedirectCheckResult {
   readonly homeOnly: number;
   readonly broken: number;
   readonly unknown: number;
+  /** 후보가 상한을 넘어 일부만 봤다. 이날은 404 할 일을 닫지 않는다. */
+  readonly truncated?: boolean;
 }
 
 export async function runRedirectCheckForSite(
@@ -178,7 +182,8 @@ export async function runRedirectCheckForSite(
     checked: checks.length,
     homeOnly: count("home_only"),
     ok: count("ok"),
-    unknown: count("unknown")
+    unknown: count("unknown"),
+    truncated
   };
   if (checks.length === 0) {
     return result;

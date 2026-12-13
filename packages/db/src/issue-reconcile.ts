@@ -150,18 +150,21 @@ export async function closeIssuesForGoneUrls(
   if (input.urls.length === 0) {
     return 0;
   }
+  // 점검은 https://www.<domain> 한 형태로 넘기지만 문제는 크롤 당시 주소(apex·http)로 저장돼 있다.
+  const storedForms = [...new Set(input.urls.flatMap(urlVariants))];
   const issues = await client.seoIssue.findMany({
     include: { urlRecord: true, workOrders: true },
-    where: { urlRecord: { siteId: input.siteId, url: { in: [...input.urls] } } }
+    where: { urlRecord: { siteId: input.siteId, url: { in: storedForms } } }
   });
   // 사라진 주소의 JSON-LD 추천도 의미가 없다(converted·dismissed 는 사람 결정이라 둔다).
   await client.schemaRecommendation.updateMany({
     data: { status: "resolved" },
-    where: { pageUrl: { in: [...input.urls] }, siteId: input.siteId, status: "open" }
+    where: { pageUrl: { in: storedForms }, siteId: input.siteId, status: "open" }
   });
   let closed = 0;
   for (const row of issues) {
-    if (row.status === "open") {
+    // ignored 는 사람이 "의도한 설정"이라 한 것이라 둔다. in_review 등 처리 중인 것도 주소가 없어졌으면 끝이다.
+    if (row.status !== "resolved" && row.status !== "ignored") {
       await client.seoIssue.update({ data: { status: "resolved" }, where: { id: row.id } });
     }
     for (const order of row.workOrders.filter((item) => item.status !== "done")) {
@@ -170,6 +173,25 @@ export async function closeIssuesForGoneUrls(
     }
   }
   return closed;
+}
+
+/** 같은 페이지의 http/https × www/apex 네 형태. URL 이 아니면 그대로. */
+function urlVariants(raw: string): string[] {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return [raw];
+  }
+  const bare = url.hostname.replace(/^www\./u, "");
+  return ["https:", "http:"].flatMap((protocol) =>
+    [`www.${bare}`, bare].map((hostname) => {
+      const variant = new URL(url.toString());
+      variant.protocol = protocol;
+      variant.hostname = hostname;
+      return variant.toString();
+    })
+  );
 }
 
 async function closeWorkOrder(

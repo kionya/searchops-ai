@@ -57,6 +57,11 @@ async function main(): Promise<void> {
             `[batch-redirect-check] ${site.domain} checked=${result.checked} ok=${result.ok} ` +
               `home_only=${result.homeOnly} broken=${result.broken} unknown=${result.unknown}`,
           );
+          if (result.truncated === true) {
+            console.warn(
+              `[batch-redirect-check] ${site.domain} 후보가 상한을 넘어 일부만 봤다 — 열린 404 할 일을 닫지 않았다. legacyCandidateLimit 을 올려라.`,
+            );
+          }
         }
       } catch (error) {
         failures += 1;

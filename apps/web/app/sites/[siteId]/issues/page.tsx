@@ -1,4 +1,5 @@
 import {
+  DemoDataNotice,
   MetricCard,
   metricGridStyle,
   mutedTextStyle,
@@ -50,6 +51,7 @@ export default async function IssuesPage({ params }: IssuesPageProps) {
             <p style={{ ...mutedTextStyle, fontSize: 14, marginTop: 6 }}>
               이슈 {summary.inReview}개가 결정론적 재검수를 기다리고 있습니다.
             </p>
+            <DemoDataNotice errorMessage={issueList.errorMessage} source={issueList.source} />
           </div>
           <span style={{ ...pillStyle, background: "#eef2ff", color: "#3730a3" }}>{site.domain}</span>
         </header>

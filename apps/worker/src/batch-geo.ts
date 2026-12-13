@@ -116,7 +116,13 @@ async function main(): Promise<void> {
           take: maxQueries,
           where: { purpose: { in: ["geo_query", "both"] }, siteId: site.id }
         });
-        const brandName = site.name ?? site.domain;
+        const brandNameMissing = (site.name ?? "").trim() === "";
+        const brandName = brandNameMissing ? site.domain : (site.name as string);
+        console.log(`[batch-geo] ${site.domain} 브랜드="${brandName}" 질문 ${keywords.length}개 경쟁사 ${site.competitors.length}곳`);
+        if (brandNameMissing) {
+          console.warn(`[batch-geo] ${site.domain} Site.name 이 없다 — 답변은 한글 병원명을 쓰므로 도메인만으로는 언급을 거의 못 센다.`);
+        }
+        const providerErrors = new Map<string, string>();
         const queries = (
           keywords.length > 0 ? keywords.map((keyword) => keyword.phrase) : [`${brandName} 추천`, `${brandName} 후기`]
         ).map((query) => ({ query }));
@@ -145,6 +151,7 @@ async function main(): Promise<void> {
             resolveCitationDomains: citationDomainResolver,
             onProviderError: (provider, error) => {
               const message = error instanceof Error ? error.message : JSON.stringify(error);
+              providerErrors.set(provider, message);
               console.warn(`[batch-geo] ${site.domain} ${provider} 실패 원인: ${message.slice(0, 500)}`);
             },
             resolveGeoProviderAdapters: resolver.resolveGeoProviderAdapters.bind(resolver)
@@ -183,7 +190,11 @@ async function main(): Promise<void> {
           ).liveShare,
           mentionRate: created.mentionRate,
           previous: previous === null ? null : { mentionRate: previous.mentionRate, sov: previous.sov },
-          providers,
+          providers: result.monitorResults.filter((entry) => entry.status === "ok").map((entry) => entry.provider),
+          failedProviders: result.monitorResults.flatMap((entry) =>
+            entry.status === "ok" ? [] : [{ provider: entry.provider, message: providerErrors.get(entry.provider) ?? entry.error.code }]
+          ),
+          brandNameMissing,
           runSeq,
           sov: created.sov
         });
