@@ -789,10 +789,12 @@ function AutoSyncStatusPanel({
       </div>
       {canRunSync ? (
         <form action={action}>
-          {(["gsc", "ga4", "pagespeed", "bing"] as const).map((provider) => (
+          {/* PageSpeed·Bing 은 GitHub 배치에만 있는 플랫폼 키로 돈다 — 인라인 워커(Render)에서 돌리면
+              "설정 필요" 로 실패하고 카드가 새벽까지 그렇게 보인다(2026-12-13). 하루 한 번이면 충분한 지표다. */}
+          {(["gsc", "ga4"] as const).map((provider) => (
             <input key={provider} name="providers" type="hidden" value={provider} />
           ))}
-          <ProviderSyncSubmitButton label="지금 동기화" style={syncNowButtonStyle} />
+          <ProviderSyncSubmitButton label="GSC·GA4 지금 동기화" style={syncNowButtonStyle} />
         </form>
       ) : null}
     </section>
