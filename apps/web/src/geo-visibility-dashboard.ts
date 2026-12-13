@@ -723,9 +723,9 @@ export function getGeoAnswerMonitorQueueFeedback(
 
   if (status === "queued") {
     return {
-      message: jobId
-        ? `GEO answer monitor 작업이 큐에 등록되었습니다: ${jobId} (${queryLabel}${providerLabel ? `, ${providerLabel}` : ""})`
-        : `GEO answer monitor 작업이 큐에 등록되었습니다 (${queryLabel}).`,
+      message:
+        `AI 검색 측정을 요청했습니다(${queryLabel}${providerLabel ? `, ${providerLabel}` : ""}${jobId ? `, ${jobId}` : ""}). ` +
+        "보통 몇 분 안에 끝납니다. 서버가 처리하지 못하면 매주 월요일 새벽 4시 자동 측정에서 반영됩니다.",
       tone: "success"
     };
   }

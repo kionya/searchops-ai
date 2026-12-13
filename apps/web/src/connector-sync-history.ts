@@ -524,7 +524,7 @@ export function getConnectorSyncTriggerFeedback(
 ): ConnectorSyncTriggerFeedback | null {
   if (status === "queued") {
     return {
-      message: runId ? `커넥터 동기화가 대기열에 등록되었습니다: ${runId}` : "커넥터 동기화가 대기열에 등록되었습니다.",
+      message: `커넥터 동기화를 요청했습니다${runId ? `(${runId})` : ""}. 보통 몇 분 안에 끝납니다. 서버가 처리하지 못하면 매일 새벽 3시 자동 수집에서 반영됩니다.`,
       tone: "success"
     };
   }
@@ -687,7 +687,7 @@ function getDefaultConnectorOperationMessage(
     case "failed":
       return `${providerName} 최근 동기화가 실패했습니다.`;
     case "queued":
-      return `${providerName} 동기화가 대기열에 있습니다.`;
+      return `${providerName} 동기화가 대기 중입니다. 처리되지 못하면 새벽 3시 자동 수집에서 반영됩니다.`;
     case "not_run":
       return `${providerName} 동기화 이력이 아직 없습니다.`;
   }
@@ -709,7 +709,7 @@ function getDefaultConnectorOperationNextAction(
     case "failed":
       return `${providerName} provider 오류 메시지를 확인하고 ${providerName}만 다시 실행하세요.`;
     case "queued":
-      return "worker가 실행 중인지 확인하고 완료될 때까지 기다리세요.";
+      return "몇 분 뒤 새로고침하세요. 계속 대기 중이면 새벽 3시 자동 수집 결과를 보면 됩니다.";
     case "not_run":
       return `${providerName}만 실행해 provider별 상태를 확인하세요.`;
   }
