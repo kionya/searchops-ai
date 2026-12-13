@@ -153,4 +153,16 @@ describe("runRedirectCheckForSite", () => {
     expect(result.checked).toBe(0);
     expect(d.upsert).not.toHaveBeenCalled();
   });
+
+  // 분석 기록의 잘린 경로("/index.p", 4주 1회)가 P0 404 할 일로 올라왔다(2026-12-13).
+  it("does not raise a 404 work order for a URL with traffic below the minimum", () => {
+    const drafts = buildLegacyWorkOrderDrafts("www.example.com", [
+      { outcome: "broken", traffic: 1, url: "https://www.example.com/index.p" }
+    ]);
+    expect(drafts.broken).toBeNull();
+    const kept = buildLegacyWorkOrderDrafts("www.example.com", [
+      { outcome: "broken", traffic: 2, url: "https://www.example.com/old" }
+    ]);
+    expect(kept.broken?.title).toContain("1개");
+  });
 });

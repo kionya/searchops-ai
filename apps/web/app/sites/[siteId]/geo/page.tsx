@@ -1,3 +1,4 @@
+import { formatDataSourceLabel } from "../../../../src/korean-labels";
 import {
   MetricCard,
   metricGridStyle,
@@ -24,6 +25,7 @@ import {
   formatGeoStatus,
   formatGeoWorkOrderCandidatePriority,
   geoAnswerMonitorProviderOptions,
+  loadGeoQuestionSet,
   getGeoAnswerMonitorQueueFeedback,
   getGeoVisibilityCreateFeedback,
   getGeoVisibilityStatusTone,
@@ -34,7 +36,6 @@ import {
   type GeoVisibilityTone
 } from "../../../../src/geo-visibility-dashboard";
 import {
-  createGeoVisibilityReportAction,
   createGeoWorkOrderAction,
   queueGeoAnswerMonitorAction
 } from "./actions";
@@ -62,16 +63,26 @@ export default async function GeoPage({ params, searchParams }: GeoPageProps) {
   const dashboard = await loadGeoVisibilityDashboard(site);
   const trend = await loadGeoVisibilityTrend(site);
   const latestTrend = trend.at(-1);
+  // 주간 run(API·기억)과 따로, 웹 검색 켠 구독 CLI 측정의 최신 리포트(출처 cli).
+  const latestCli = dashboard.reports.find((report) =>
+    (report.observations ?? []).some((observation) => observation.source === "cli"),
+  );
   const connectorHistory = await loadConnectorSyncHistory(site);
   const gscSuggestion = extractGscQueriesFromHistory(connectorHistory);
   const useGscQueries = gscSuggestion.hasGscData && !gscSuggestion.fixture;
+  // 주간 측정 질문 세트가 먼저다 — GSC 검색어에는 "유나 골반" 같은 연예인 검색어가 섞여 들어왔다(2026-12-13).
+  const questionSet = await loadGeoQuestionSet(site);
   const defaultQueries = (
-    useGscQueries
-      ? mergeGeoQueryDefaults(site, gscSuggestion.queries)
-      : buildDefaultGeoQueryStrings(site)
+    questionSet.length > 0
+      ? questionSet
+      : useGscQueries
+        ? mergeGeoQueryDefaults(site, gscSuggestion.queries)
+        : buildDefaultGeoQueryStrings(site)
   ).join("\n");
   const gscSyncedAt = gscSuggestion.fetchedAt ? formatGeoDate(gscSuggestion.fetchedAt) : "-";
-  const gscNote = useGscQueries
+  const gscNote = questionSet.length > 0
+    ? `주간 측정과 같은 질문 ${questionSet.length}개. 편집 가능.`
+    : useGscQueries
     ? `Search Console에서 검색어 ${gscSuggestion.queries.length}개 자동 반영 (동기화: ${gscSyncedAt}). 편집 가능.`
     : gscSuggestion.fixture
       ? "GSC 데모 데이터 — 실제 Search Console 연결 시 실 검색어가 자동 반영됩니다. 지금은 템플릿."
@@ -117,6 +128,13 @@ export default async function GeoPage({ params, searchParams }: GeoPageProps) {
             {latestTrend?.sov === null || latestTrend?.sov === undefined ? "" : ` · SOV ${latestTrend.sov}%`}
             {latestTrend && latestTrend.liveShare !== null && latestTrend.liveShare < 1 ? " · ⚠ 실측 아님 포함" : ""}
           </p>
+          {latestCli ? (
+            <p style={{ ...mutedTextStyle, fontSize: 14, margin: "0 0 6px" }}>
+              웹 검색 측정(구독 CLI) 최근 {formatGeoDate(latestCli.evaluatedAt)} · 언급률 {latestCli.mentionRate}%
+              {latestCli.sov === null || latestCli.sov === undefined ? "" : ` · SOV ${latestCli.sov}%`}
+              {" "}— 위 주간 run 은 웹 검색 없는 API(AI 기억) 측정입니다.
+            </p>
+          ) : null}
           <svg aria-label="언급률 스파크라인" height={28} width={120} role="img">
             <polyline
               fill="none"
@@ -158,7 +176,7 @@ export default async function GeoPage({ params, searchParams }: GeoPageProps) {
               color: dashboard.source === "fixture" ? "#3730a3" : "#047857"
             }}
           >
-            {dashboard.source === "database" ? "실데이터 (DB 직접)" : dashboard.source === "api" ? "API 데이터" : "데모 데이터"}
+            {formatDataSourceLabel(dashboard.source)}
           </span>
         </header>
         <div className="searchops-table-scroll">
@@ -300,7 +318,6 @@ function GeoCreatePanel({
   readonly defaultQueries: string;
   readonly gscNote: string;
 }) {
-  const createAction = createGeoVisibilityReportAction.bind(null, siteId);
   const monitorAction = queueGeoAnswerMonitorAction.bind(null, siteId);
 
   return (
@@ -308,7 +325,7 @@ function GeoCreatePanel({
       <div>
         <h3 style={{ fontSize: 18, margin: 0 }}>GEO 모니터 실행</h3>
         <p style={{ ...mutedTextStyle, fontSize: 14, marginTop: 6 }}>
-          fixture 관측 저장과 provider 배치 관측 큐 등록을 분리해 추적합니다.
+          질문을 AI 엔진에 바로 물어 측정합니다(엔진 키가 있는 것만). 매주 자동 측정은 별도로 돕니다.
         </p>
         <p style={{ ...mutedTextStyle, fontSize: 14, marginTop: 8 }}>
           작업 후보 {workOrderPreview.candidateCount}개, 강한 리포트 제외 {workOrderPreview.excludedStrongCount}개.
@@ -330,13 +347,6 @@ function GeoCreatePanel({
         ) : null}
       </div>
       <div style={createPanelActionGridStyle}>
-        <form action={createAction} style={monitorFormStyle}>
-          <strong style={panelActionTitleStyle}>Fixture 리포트</strong>
-          <span style={panelActionDescriptionStyle}>저장 가능한 결정론적 관측 3건</span>
-          <button style={createButtonStyle} type="submit">
-            리포트 생성
-          </button>
-        </form>
         <form action={monitorAction} style={monitorFormStyle}>
           <strong style={panelActionTitleStyle}>Provider 배치 관측</strong>
           <label style={queryFieldLabelStyle}>
@@ -502,10 +512,6 @@ const panelActionTitleStyle = {
   fontSize: 14
 } as const;
 
-const panelActionDescriptionStyle = {
-  color: "var(--so-muted)",
-  fontSize: 14
-} as const;
 
 const queryFieldLabelStyle = {
   color: "var(--so-ink)",
@@ -556,17 +562,6 @@ const providerOptionStyle = {
   gap: 7
 } as const;
 
-const createButtonStyle = {
-  background: "#2563eb",
-  border: 0,
-  borderRadius: 8,
-  color: "#ffffff",
-  cursor: "pointer",
-  fontSize: 14,
-  fontWeight: 600,
-  minHeight: 40,
-  padding: "10px 14px"
-} as const;
 
 const secondaryButtonStyle = {
   background: "#f8fafc",

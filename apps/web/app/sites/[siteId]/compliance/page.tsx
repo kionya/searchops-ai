@@ -1,3 +1,4 @@
+import { formatDataSourceLabel } from "../../../../src/korean-labels";
 import type { ComplianceFlagStatus } from "@searchops/types";
 
 import {
@@ -28,7 +29,6 @@ import {
 import {
   createComplianceReviewAction,
   createComplianceWorkOrderAction,
-  recheckComplianceFlagAction,
   updateComplianceFlagStatusAction
 } from "./actions";
 
@@ -111,11 +111,11 @@ export default async function CompliancePage({ params, searchParams }: Complianc
           <span
             style={{
               ...pillStyle,
-              background: dashboard.source === "api" ? "#ecfdf5" : "#eef2ff",
-              color: dashboard.source === "api" ? "#047857" : "#3730a3"
+              background: dashboard.source !== "fixture" ? "#ecfdf5" : "#eef2ff",
+              color: dashboard.source !== "fixture" ? "#047857" : "#3730a3"
             }}
           >
-            {dashboard.source === "api" ? "API 데이터" : "데모 데이터"}
+            {formatDataSourceLabel(dashboard.source)}
           </span>
         </header>
         <div className="searchops-table-scroll">
@@ -157,7 +157,6 @@ export default async function CompliancePage({ params, searchParams }: Complianc
                     siteId,
                     flag.id,
                   );
-                  const recheckAction = recheckComplianceFlagAction.bind(null, siteId, flag.id);
 
                   return (
                     <tr key={flag.id}>
@@ -197,11 +196,9 @@ export default async function CompliancePage({ params, searchParams }: Complianc
                               기각
                             </button>
                           </form>
-                          <form action={recheckAction}>
-                            <button style={secondaryButtonStyle} type="submit">
-                              재검수
-                            </button>
-                          </form>
+                          {/* 재검수는 실제 페이지 본문으로만 한다 — 새벽 수집이 고쳐진 페이지의 경고를 자동으로 닫는다.
+                              예전 버튼은 미리 넣어 둔 모범 문구로 검사해 고치지 않아도 "해결"로 닫았다(2026-12-13). */}
+                          <span style={{ ...mutedTextStyle, fontSize: 12 }}>재검수: 새벽 수집 때 자동</span>
                         </div>
                       </td>
                       <td>
@@ -300,7 +297,7 @@ function ComplianceCreatePanel({
       <div>
         <h3 style={{ fontSize: 18, margin: 0 }}>컴플라이언스 검토 실행</h3>
         <p style={{ ...mutedTextStyle, fontSize: 14, marginTop: 6 }}>
-          데모 검토 문구에서 결정론적 의료광고 플래그를 저장합니다.
+          광고·홈페이지·SNS 문구를 붙여 넣으면 의료광고 위험 표현을 찾아 플래그로 저장합니다. 게재 승인은 아닙니다 — 독립 검수는 따로 받으세요.
         </p>
         {[createFeedback, workOrderFeedback, statusFeedback, recheckFeedback].map((feedback) =>
           feedback ? (
@@ -310,9 +307,18 @@ function ComplianceCreatePanel({
           ) : null,
         )}
       </div>
-      <form action={action}>
+      <form action={action} style={{ display: "grid", gap: 8, minWidth: 320 }}>
+        <textarea
+          aria-label="검수할 문구"
+          maxLength={5000}
+          name="text"
+          placeholder="검수할 문구를 붙여 넣으세요"
+          required
+          rows={5}
+          style={{ border: "1px solid var(--so-border, #d0d7e2)", borderRadius: 8, font: "inherit", padding: 10 }}
+        />
         <button style={createButtonStyle} type="submit">
-          검토 실행
+          검수 실행
         </button>
       </form>
     </section>

@@ -2,6 +2,10 @@ export { summarizeDataFreshness, type FreshnessItem, type FreshnessTone } from "
 
 /** 화면 표기는 전부 KST. DB·API 의 ISO 문자열은 UTC 라 그대로 자르면 9시간 어긋난다. */
 export function formatKstDateTime(iso: string): string {
+  // 값이 날짜가 아니면(예: 실패 작업 0건일 때의 "none") 화면 전체가 RangeError 로 죽었다(2026-12-13 /ops/dead-letter).
+  if (Number.isNaN(new Date(iso).getTime())) {
+    return "-";
+  }
   const parts = new Intl.DateTimeFormat("ko-KR", {
     day: "2-digit",
     hour: "2-digit",

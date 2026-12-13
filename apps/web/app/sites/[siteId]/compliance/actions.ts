@@ -7,17 +7,20 @@ import type { ComplianceFlagStatus } from "@searchops/types";
 import { loadDashboardSite } from "../../../../src/dashboard-shell";
 import {
   convertComplianceFlagToWorkOrder,
-  createComplianceReviewFromFixture,
-  recheckComplianceFlagWithFixtureRevision,
+  createComplianceReviewFromText,
   updateComplianceFlagStatus
 } from "../../../../src/compliance-dashboard";
 
-export async function createComplianceReviewAction(siteId: string, _formData: FormData) {
+export async function createComplianceReviewAction(siteId: string, formData: FormData) {
   const searchParams = new URLSearchParams();
   const site = await loadDashboardSite(siteId);
 
   try {
-    const result = await createComplianceReviewFromFixture(site);
+    const text = String(formData.get("text") ?? "").trim().slice(0, 5000);
+    if (text === "") {
+      throw new Error("검수할 문구가 비어 있다");
+    }
+    const result = await createComplianceReviewFromText(site, text);
     searchParams.set("review", result.status);
     searchParams.set("flagCount", String(result.flagCount));
   } catch {
@@ -72,25 +75,3 @@ export async function updateComplianceFlagStatusAction(
   redirect(`/sites/${siteId}/compliance?${searchParams.toString()}`);
 }
 
-export async function recheckComplianceFlagAction(
-  siteId: string,
-  flagId: string,
-  _formData: FormData,
-) {
-  const searchParams = new URLSearchParams();
-
-  try {
-    const result = await recheckComplianceFlagWithFixtureRevision(flagId);
-    searchParams.set("recheck", result.status);
-    searchParams.set("flagId", result.flagId);
-    if (result.workOrderStatus) {
-      searchParams.set("workOrderStatus", result.workOrderStatus);
-    }
-  } catch {
-    searchParams.set("recheck", "failed");
-    searchParams.set("flagId", flagId);
-  }
-
-  revalidatePath(`/sites/${siteId}/compliance`);
-  redirect(`/sites/${siteId}/compliance?${searchParams.toString()}`);
-}

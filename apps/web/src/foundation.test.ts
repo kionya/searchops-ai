@@ -50,7 +50,7 @@ import {
 } from "./connector-sync-history";
 import {
   convertComplianceFlagToWorkOrder,
-  createComplianceReviewFromFixture,
+  createComplianceReviewFromText,
   createDemoComplianceDashboard,
   demoComplianceFlags,
   formatComplianceRisk,
@@ -61,7 +61,6 @@ import {
   getComplianceWorkOrderFeedback,
   loadComplianceDashboard,
   summarizeComplianceHardeningWorkflow,
-  recheckComplianceFlagWithFixtureRevision,
   summarizeComplianceDashboard,
   updateComplianceFlagStatus
 } from "./compliance-dashboard";
@@ -2672,7 +2671,7 @@ describe("web foundation", () => {
       }),
     );
 
-    await expect(createComplianceReviewFromFixture({ ...demoSite, id: "site_1" })).resolves
+    await expect(createComplianceReviewFromText({ ...demoSite, id: "site_1" }, "보장된 치료 결과를 제공합니다.")).resolves
       .toMatchObject({
         flagCount: 1,
         source: "api",
@@ -2841,14 +2840,6 @@ describe("web foundation", () => {
       }),
     );
 
-    await expect(recheckComplianceFlagWithFixtureRevision(complianceFlag.id)).resolves
-      .toMatchObject({
-        flagId: complianceFlag.id,
-        resolved: true,
-        source: "api",
-        status: "resolved",
-        workOrderStatus: "done"
-      });
     expect(getComplianceRecheckFeedback("resolved", complianceFlag.id)?.tone).toBe("success");
   });
 

@@ -125,7 +125,7 @@ function StatusPill({ status }: { readonly status: string }) {
         color: resolved ? "#047857" : inReview ? "#c2410c" : "var(--so-muted)"
       }}
     >
-      {status}
+      {formatStatusLabel(status)}
     </span>
   );
 }

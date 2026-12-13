@@ -1,3 +1,4 @@
+import { formatDataSourceLabel } from "../../../../src/korean-labels";
 import {
   MetricCard,
   metricGridStyle,
@@ -113,11 +114,11 @@ export default async function ContentPage({ params, searchParams }: ContentPageP
           <span
             style={{
               ...pillStyle,
-              background: history.source === "api" ? "#ecfdf5" : "#eef2ff",
-              color: history.source === "api" ? "#047857" : "#3730a3"
+              background: history.source !== "fixture" ? "#ecfdf5" : "#eef2ff",
+              color: history.source !== "fixture" ? "#047857" : "#3730a3"
             }}
           >
-            {history.source === "api" ? "API 데이터" : "데모 데이터"}
+            {formatDataSourceLabel(history.source)}
           </span>
         </header>
         <div className="searchops-table-scroll">
@@ -209,11 +210,11 @@ function KeywordAeoReadinessPanel({
         <span
           style={{
             ...pillStyle,
-            background: dashboard.source === "api" ? "#ecfdf5" : "#eef2ff",
-            color: dashboard.source === "api" ? "#047857" : "#3730a3"
+            background: dashboard.source !== "fixture" ? "#ecfdf5" : "#eef2ff",
+            color: dashboard.source !== "fixture" ? "#047857" : "#3730a3"
           }}
         >
-          {dashboard.source === "api" ? "API 데이터" : "데모 데이터"}
+          {formatDataSourceLabel(dashboard.source)}
         </span>
       </header>
       <div style={keywordAeoMetricStyle}>

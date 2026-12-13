@@ -1,3 +1,4 @@
+import { formatDataSourceLabel } from "../../../src/korean-labels";
 import Link from "next/link";
 
 import {
@@ -121,11 +122,11 @@ export default async function OrganizationInvitesPage({ searchParams }: InvitesP
             <span
               style={{
                 ...pillStyle,
-                background: operations.source === "api" ? "#ecfdf5" : "#eef2ff",
-                color: operations.source === "api" ? "#047857" : "#3730a3",
+                background: operations.source !== "fixture" ? "#ecfdf5" : "#eef2ff",
+                color: operations.source !== "fixture" ? "#047857" : "#3730a3",
               }}
             >
-              {operations.source === "api" ? "API 데이터" : "데모 데이터"}
+              {formatDataSourceLabel(operations.source)}
             </span>
           </header>
           <div className="searchops-table-scroll">

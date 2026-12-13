@@ -137,7 +137,9 @@ export function formatSourceLabel(source: string | null | undefined) {
   return sourceLabels[source] ?? source.replaceAll("_", " ");
 }
 
-export function formatDataSourceLabel(source: "api" | "fixture") {
+/** 화면 데이터 출처 표시. database(직접 DB)를 "데모"로 잘못 표시하던 곳이 여럿이었다(2026-12-13). */
+export function formatDataSourceLabel(source: string) {
+  if (source === "database") return "실데이터 (DB 직접)";
   return source === "api" ? "API 데이터" : "데모 데이터";
 }
 

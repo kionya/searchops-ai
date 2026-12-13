@@ -105,13 +105,34 @@ export interface GeoWorkOrderBatchPreview {
 
 const fixtureEvaluatedAt = "2026-05-24T00:00:00.000Z";
 
+// Perplexity(키 없음·사용 안 함)·Copilot(공개 API 없음)은 눌러도 실패만 남아 뺐다(2026-12-13).
 export const geoAnswerMonitorProviderOptions: readonly GeoAnswerMonitorProvider[] = [
   "chatgpt",
-  "perplexity",
-  "gemini",
-  "copilot",
-  "claude"
+  "claude",
+  "gemini"
 ];
+
+/** 주간 측정(batch-geo·구독 CLI)과 같은 GEO 질문 세트. 못 읽으면 빈 목록. */
+export async function loadGeoQuestionSet(site: Site): Promise<string[]> {
+  const apiBaseUrl = getApiBaseUrl();
+  if (apiBaseUrl === null) {
+    return [];
+  }
+  try {
+    const response = await apiFetch(`${apiBaseUrl}/sites/${encodeURIComponent(site.id)}/keywords`, { cache: "no-store" });
+    if (!response.ok) {
+      return [];
+    }
+    const body = (await response.json()) as { keywords?: { phrase?: unknown; purpose?: unknown }[] };
+    return (body.keywords ?? [])
+      .filter((keyword) => keyword.purpose === "geo_query" || keyword.purpose === "both")
+      .map((keyword) => String(keyword.phrase ?? "").trim())
+      .filter((phrase) => phrase !== "")
+      .slice(0, 12);
+  } catch {
+    return [];
+  }
+}
 
 export const defaultGeoAnswerMonitorProviders: readonly GeoAnswerMonitorProvider[] = [
   ...DefaultGeoAnswerMonitorProviders
