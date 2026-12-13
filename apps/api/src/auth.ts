@@ -182,10 +182,16 @@ export function createServiceTokenAwareVerifier({
         try {
           claims = service.verify(token);
         } catch (error) {
-          if (primary !== undefined) {
-            return primary.verify(token);
+          if (primary === undefined) {
+            throw error;
           }
-          throw error;
+          try {
+            return primary.verify(token);
+          } catch {
+            // 둘 다 실패하면 서비스 검증 사유를 낸다 — "서명 불일치"(비밀값이 양쪽에서 다름)를
+            // 기존 검증기의 "RS256/ES256 만 받는다" 로 가리면 원인을 못 찾는다(2026-12-13 실제로 겪음).
+            throw error;
+          }
         }
         if (claims.principalType !== "service") {
           throw new AuthVerificationError("HS256 bearer tokens signed with the service secret must be service tokens.");
