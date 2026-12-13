@@ -24,7 +24,9 @@ RUN pnpm install --frozen-lockfile
 
 # 후행 "..." 로 워크스페이스 의존성(types, db, connectors 등)까지 함께 빌드한다.
 # packages/db 의 prebuild 가 prisma generate 를 돌려 쿼리 엔진을 만든다.
-RUN pnpm --filter "@searchops/api..." build
+# 운영(Render)은 이 이미지 하나로 돈다. 인라인 워커(scripts/start-api.sh)가 쓰도록 worker 도 빌드한다.
+# 2026-12-13: 루트 Dockerfile 만 고쳐 운영 이미지엔 워커가 아예 없었다 — 이 파일이 운영 정본이다.
+RUN pnpm --filter "@searchops/api..." --filter "@searchops/worker..." build
 
 FROM node:22-slim
 RUN apt-get update \
@@ -43,4 +45,5 @@ ENV PORT=4000
 EXPOSE 4000
 
 # 헬스체크 경로는 /health 다. 인증 없이 열려 있다(server.ts 의 예외 목록).
-CMD ["node", "apps/api/dist/index.js"]
+# SEARCHOPS_INLINE_WORKER=1 이면 같은 컨테이너에서 워커도 돈다. 시작 로그에 'inline worker: on/off' 가 남는다.
+CMD ["sh", "scripts/start-api.sh"]
