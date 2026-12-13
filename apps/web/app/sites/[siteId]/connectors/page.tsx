@@ -75,6 +75,7 @@ interface ConnectorsPageProps {
     readonly oauthReason?: string;
     readonly runId?: string;
     readonly sync?: string;
+    readonly reason?: string;
   }>;
 }
 
@@ -154,6 +155,7 @@ export default async function ConnectorsPage({ params, searchParams }: Connector
         canRunSync={canRunConnectorSync(userContext.role)}
         latestRun={history.runs[0] ?? null}
         siteId={siteId}
+        syncReason={triggerSearchParams.reason}
         syncStatus={triggerSearchParams.sync}
       />
       <section aria-label="커넥터 동기화 실행" className="searchops-table-section">
@@ -757,9 +759,11 @@ function AutoSyncStatusPanel({
   canRunSync,
   latestRun,
   siteId,
+  syncReason,
   syncStatus
 }: {
   readonly canRunSync: boolean;
+  readonly syncReason: string | undefined;
   readonly latestRun: ConnectorSyncRun | null;
   readonly siteId: string;
   readonly syncStatus: string | undefined;
@@ -780,7 +784,7 @@ function AutoSyncStatusPanel({
             동기화를 요청했습니다. 보통 몇 분 안에 끝납니다. 처리되지 못하면 새벽 3시 자동 수집에서 반영됩니다.
           </p>
         ) : syncStatus === "failed" ? (
-          <p style={{ color: "#b91c1c", fontSize: 14, margin: "6px 0 0" }}>동기화 요청에 실패했습니다. 잠시 뒤 다시 시도하세요.</p>
+          <p style={{ color: "#b91c1c", fontSize: 14, margin: "6px 0 0" }}>동기화 요청에 실패했습니다{syncReason ? ` (사유: ${syncReason})` : ""}. 잠시 뒤 다시 시도하세요.</p>
         ) : null}
       </div>
       {canRunSync ? (

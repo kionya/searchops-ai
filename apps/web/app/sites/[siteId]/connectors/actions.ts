@@ -29,8 +29,12 @@ export async function runConnectorSyncAction(siteId: string, formData: FormData)
     searchParams.set("sync", "queued");
     searchParams.set("runId", result.connectorSyncRunId);
     revalidatePath(siteConnectorsPath(siteId));
-  } catch {
+  } catch (error) {
+    // 사유를 버리면 "실패" 만 남아 원인을 못 찾는다(2026-12-13). 코드는 고정 문자열이라 화면에 내도 된다.
+    const reason = error instanceof ProviderAccountClientError ? error.code : "unexpected";
+    console.error("[connectors] 동기화 요청 실패", reason, error instanceof Error ? error.message : error);
     searchParams.set("sync", "failed");
+    searchParams.set("reason", reason);
   }
 
   redirect(`${siteConnectorsPath(siteId)}?${searchParams.toString()}`);
