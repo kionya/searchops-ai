@@ -174,7 +174,7 @@ export const GEO_NO_OBSERVATIONS_WARNING = "no-observations";
 export function summarizeGeoObservationSources(
   observations: readonly Pick<GeoAnswerObservation, "source">[]
 ): { liveShare: number; warnings: string[] } {
-  const live = observations.filter((observation) => observation.source === "connector").length;
+  const live = observations.filter((observation) => observation.source === "connector" || observation.source === "cli").length;
   if (observations.length === 0) {
     return { liveShare: 0, warnings: [GEO_NO_OBSERVATIONS_WARNING] };
   }

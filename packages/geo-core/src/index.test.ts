@@ -57,6 +57,8 @@ describe("geo-core", () => {
     expect(summarizeGeoObservationSources([live, fixture])).toEqual({ liveShare: 0.5, warnings: ["partial-fixture"] });
     expect(summarizeGeoObservationSources([live, { source: "manual" }])).toEqual({ liveShare: 0.5, warnings: ["partial-fixture"] });
     expect(summarizeGeoObservationSources([live, live])).toEqual({ liveShare: 1, warnings: [] });
+    // 구독 CLI(웹 검색)로 잰 것도 실측이다.
+    expect(summarizeGeoObservationSources([{ source: "cli" }, live])).toEqual({ liveShare: 1, warnings: [] });
   });
 
   it("detects brand mentions by brand name or domain", () => {
