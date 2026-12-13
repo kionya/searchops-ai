@@ -262,7 +262,7 @@ export default async function GeoPage({ params, searchParams }: GeoPageProps) {
               {(dashboard.reports[0]?.observations ?? []).map((observation) => (
                 <tr
                   key={`${observation.provider}-${observation.query}`}
-                  className={observation.source === "connector" ? undefined : "searchops-muted"}
+                  className={observation.source === "connector" || observation.source === "cli" ? undefined : "searchops-muted"}
                 >
                   <td>{formatGeoProvider(observation.provider)}</td>
                   <td>{formatGeoObservationSource(observation.source)}</td>
@@ -460,12 +460,13 @@ function TonePill({
   return <span style={{ ...pillStyle, ...toneStyle }}>{label}</span>;
 }
 
-function formatGeoObservationSource(source: "manual" | "fixture" | "connector") {
+function formatGeoObservationSource(source: "manual" | "fixture" | "connector" | "cli") {
   const labels = {
+    cli: "CLI 검색",
     connector: "Connector",
     fixture: "Fixture",
     manual: "수동"
-  } as const satisfies Record<"manual" | "fixture" | "connector", string>;
+  } as const satisfies Record<"manual" | "fixture" | "connector" | "cli", string>;
 
   return labels[source];
 }

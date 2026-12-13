@@ -1283,7 +1283,8 @@ export type GeoAnswerMonitorGenerationMode = z.infer<
   typeof GeoAnswerMonitorGenerationModeSchema
 >;
 
-export const GeoObservationSourceSchema = z.enum(["manual", "fixture", "connector"]);
+/** cli = 구독형 AI CLI(웹 검색 켬)로 잰 실측. connector(API·검색 없음)와 따로 본다(2026-12-13). */
+export const GeoObservationSourceSchema = z.enum(["manual", "fixture", "connector", "cli"]);
 
 export type GeoObservationSource = z.infer<typeof GeoObservationSourceSchema>;
 
