@@ -51,6 +51,12 @@ describe("createServiceTokenAwareVerifier", () => {
     ).toThrow();
   });
 
+  it("reports the service-secret failure, not the primary's, when both reject", () => {
+    expect(() =>
+      verifier.verify(hs256({ exp, organization_id: "org_real", role: "admin", sub: "x", token_use: "service" }, "wrong"))
+    ).toThrow(/signature/iu);
+  });
+
   it("refuses an expired service token", () => {
     expect(() =>
       verifier.verify(hs256({ exp: exp - 3600, organization_id: "org_real", role: "admin", sub: "x", token_use: "service" }))
