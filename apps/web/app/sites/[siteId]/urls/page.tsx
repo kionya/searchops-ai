@@ -1,4 +1,5 @@
 import {
+  DemoDataNotice,
   MetricCard,
   metricGridStyle,
   mutedTextStyle,
@@ -49,6 +50,7 @@ export default async function UrlsPage({ params }: UrlsPageProps) {
             <p style={{ ...mutedTextStyle, fontSize: 14, marginTop: 6 }}>
               현재 색인 가능한 URL 중 {summary.healthy}개는 열린 URL 단위 이슈가 없습니다.
             </p>
+            <DemoDataNotice errorMessage={urlInventory.errorMessage} source={urlInventory.source} />
           </div>
           <span style={{ ...pillStyle, background: "#eef2ff", color: "#3730a3" }}>{site.domain}</span>
         </header>

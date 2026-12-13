@@ -351,6 +351,18 @@ export function SectionHeader({
   );
 }
 
+/** 실제 데이터를 못 읽어 예시 데이터를 보일 때 표 위에 붙이는 경고. 실제 데이터면 아무것도 그리지 않는다. */
+export function DemoDataNotice({ errorMessage, source }: { readonly errorMessage: string | null; readonly source: string }) {
+  if (source === "api" || source === "database") {
+    return null;
+  }
+  return (
+    <p role="alert" style={{ color: "#b91c1c", fontSize: 14, fontWeight: 600, margin: "6px 0 0" }}>
+      예시 데이터입니다 — 실제 수치가 아닙니다.{errorMessage ? ` 연결 실패: ${errorMessage}` : ""}
+    </p>
+  );
+}
+
 export function MetricCard({ label, value }: PlaceholderMetric) {
   return (
     <article style={metricCardStyle}>

@@ -1,4 +1,5 @@
 import {
+  DemoDataNotice,
   MetricCard,
   metricGridStyle,
   mutedTextStyle,
@@ -53,6 +54,7 @@ export default async function CrawlsPage({ params }: CrawlsPageProps) {
             <p style={{ ...mutedTextStyle, fontSize: 14, marginTop: 6 }}>
               최근 상태: {formatStatusLabel(summary.latestStatus)}
             </p>
+            <DemoDataNotice errorMessage={crawlRunDashboard.errorMessage} source={crawlRunDashboard.source} />
           </div>
           <span style={{ ...pillStyle, background: "#eef2ff", color: "#3730a3" }}>{site.domain}</span>
         </header>
