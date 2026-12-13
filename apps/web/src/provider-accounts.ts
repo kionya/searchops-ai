@@ -515,6 +515,11 @@ export function parseDeleteSiteConnectorForm(formData: FormData) {
 export function parseConnectorSyncForm(formData: FormData): ConnectorProvider[] {
   const values: string[] = [];
   for (const [key, value] of formData.entries()) {
+    // Next.js 서버 액션 폼은 "$ACTION_REF_1"·"$ACTION_1:0" 같은 내부 칸을 붙인다. 이걸 거절해
+    // "지금 동기화" 가 운영에서 늘 validation_error 였다(2026-12-13).
+    if (key.startsWith("$ACTION")) {
+      continue;
+    }
     if (key !== "providers" || typeof value !== "string") {
       throw new ProviderAccountClientError("validation_error");
     }
@@ -557,6 +562,9 @@ function strictFormValues(
   const allowed = new Set(allowedKeys);
   const output: Record<string, string> = {};
   for (const [key, value] of formData.entries()) {
+    if (key.startsWith("$ACTION")) {
+      continue; // Next.js 서버 액션 내부 칸(parseConnectorSyncForm 과 같은 이유)
+    }
     if (!allowed.has(key) || typeof value !== "string" || output[key] !== undefined) {
       throw new ProviderAccountClientError("validation_error");
     }

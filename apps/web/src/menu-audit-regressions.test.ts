@@ -16,3 +16,21 @@ describe("menu audit regressions", () => {
     expect(formatDataSourceLabel("fixture")).toBe("데모 데이터");
   });
 });
+
+import { parseConnectorSyncForm, parseDeleteSiteConnectorForm } from "./provider-accounts";
+
+// Next.js 서버 액션 폼이 붙이는 내부 칸 때문에 "지금 동기화"·연결 삭제가 늘 validation_error 였다.
+describe("server action form parsing", () => {
+  it("ignores Next.js $ACTION fields", () => {
+    const sync = new FormData();
+    sync.append("$ACTION_REF_1", "");
+    sync.append("$ACTION_1:0", '{"id":"x","bound":"$@1"}');
+    sync.append("providers", "gsc");
+    sync.append("providers", "ga4");
+    expect(parseConnectorSyncForm(sync)).toEqual(["gsc", "ga4"]);
+    const del = new FormData();
+    del.append("$ACTION_REF_1", "");
+    del.append("provider", "gsc");
+    expect(() => parseDeleteSiteConnectorForm(del)).not.toThrow();
+  });
+});
