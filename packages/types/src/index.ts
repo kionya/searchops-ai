@@ -325,6 +325,8 @@ export const SearchOpsEnvSchema = z.object({
   SEARCHOPS_NAVER_SEARCHAD_SECRET_KEY: z.string().min(1).optional(),
   SEARCHOPS_CMS_API_TOKEN: z.string().min(1).optional(),
   SEARCHOPS_IDP_JWT_HS256_SECRET: z.string().min(1).optional(),
+  /** 프로그램(agent-caio 등)용 서비스 토큰 서명 비밀. 사람 로그인 검증기와 함께 받는다. */
+  SEARCHOPS_SERVICE_JWT_HS256_SECRET: z.string().min(32).optional(),
   SEARCHOPS_IDP_JWKS_JSON: JsonObjectStringSchema.optional(),
   SEARCHOPS_INVITE_EMAIL_WEBHOOK_TOKEN: z.string().min(1).optional(),
   SEARCHOPS_INVITE_EMAIL_WEBHOOK_URL: HttpUrlSchema.optional(),
