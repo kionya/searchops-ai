@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   closeIssuesForGoneUrls,
   issueKey,
+  recheckUncrawledIssues,
   reconcileSiteIssues,
   type IssueReconcileClient,
   type ReconcileIssueRow
@@ -78,6 +79,33 @@ function createClient(input: {
   };
   return { calls, client };
 }
+
+describe("recheckUncrawledIssues", () => {
+  it("closes only what a fresh read no longer finds, on pages this crawl did not reach", async () => {
+    const old = { crawlRunId: "crawl_old", statusCode: 200, url: "https://www.gowoonmom.co.kr/column/117" };
+    const { calls, client } = createClient({
+      issues: [
+        issue({ id: "alt", ruleId: "IMAGE_ALT_MISSING", urlRecord: old }),
+        issue({ id: "h1", urlRecord: old }),
+        issue({ id: "ignored", status: "ignored", urlRecord: old }),
+        issue({ id: "crawled" })
+      ]
+    });
+    const asked: unknown[] = [];
+    const result = await recheckUncrawledIssues(client, {
+      crawlRunId: RUN,
+      findFixed: async (url, ruleIds) => {
+        asked.push([url, ruleIds]);
+        return ["IMAGE_ALT_MISSING"];
+      },
+      siteId: SITE
+    });
+    expect(asked).toEqual([[old.url, ["IMAGE_ALT_MISSING", "H1_MISSING"]]]);
+    expect(result).toEqual({ pages: 1, remaining: 1, resolved: 1, truncated: false });
+    expect(calls.issueUpdates).toEqual([{ data: { status: "resolved" }, where: { id: "alt" } }]);
+    expect(calls.workOrderUpdates).toEqual([{ data: { status: "done" }, where: { id: "wo_alt" } }]);
+  });
+});
 
 describe("reconcileSiteIssues", () => {
   it("resolves issue on crawled url that was not re-detected", async () => {

@@ -55,7 +55,7 @@ async function main(): Promise<void> {
         } else {
           console.log(
             `[batch-redirect-check] ${site.domain} checked=${result.checked} ok=${result.ok} ` +
-              `home_only=${result.homeOnly} broken=${result.broken} unknown=${result.unknown}`,
+              `home_only=${result.homeOnly} not_home=${result.notHome} broken=${result.broken} unknown=${result.unknown}`,
           );
           if (result.truncated === true) {
             console.warn(

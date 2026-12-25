@@ -142,6 +142,52 @@ export async function reconcileSiteIssues(
   return result;
 }
 
+/**
+ * 수집 한도(25쪽) 밖으로 밀린 페이지의 열린 문제를 다시 판정한다. 없으면 고친 뒤에도 영영 열려 있다
+ * (2026-12-25 고운몸 /column/117 — 11-20 에 고친 alt 가 한 달 넘게 남음).
+ * findFixed 는 페이지를 새로 읽어 더는 안 걸리는 규칙만 돌려준다. 못 읽었으면 빈 배열이다.
+ */
+export async function recheckUncrawledIssues(
+  client: IssueReconcileClient,
+  input: {
+    readonly siteId: string;
+    readonly crawlRunId: string;
+    readonly findFixed: (url: string, ruleIds: readonly string[]) => Promise<readonly string[]>;
+  },
+): Promise<{ readonly pages: number; readonly resolved: number; readonly remaining: number; readonly truncated: boolean }> {
+  const issues = await client.seoIssue.findMany({
+    include: { urlRecord: true, workOrders: true },
+    where: { urlRecord: { siteId: input.siteId } }
+  });
+  const byUrl = new Map<string, ReconcileIssueRow[]>();
+  for (const row of issues) {
+    if (row.status === "open" && row.urlRecord !== null && row.urlRecord.crawlRunId !== input.crawlRunId) {
+      byUrl.set(row.urlRecord.url, [...(byUrl.get(row.urlRecord.url) ?? []), row]);
+    }
+  }
+  let resolved = 0;
+  let remaining = 0;
+  // shortcut: 하루 300쪽만 순서대로 본다(한 쪽 약 0.5초). truncated 로그가 나오면 올려라.
+  for (const [url, rows] of [...byUrl].slice(0, 300)) {
+    const fixed = new Set(await input.findFixed(url, rows.map((row) => row.ruleId)));
+    for (const row of rows) {
+      if (!fixed.has(row.ruleId)) {
+        remaining += 1;
+        continue;
+      }
+      await client.seoIssue.update({ data: { status: "resolved" }, where: { id: row.id } });
+      for (const order of row.workOrders.filter((item) => closableStatuses.has(item.status))) {
+        await closeWorkOrder(client, order, `${row.ruleId} no longer detected on ${url}.`, {
+          crawlRunId: input.crawlRunId,
+          reason: "not_redetected"
+        });
+      }
+      resolved += 1;
+    }
+  }
+  return { pages: Math.min(byUrl.size, 300), remaining, resolved, truncated: byUrl.size > 300 };
+}
+
 /** 옛 주소 점검에서 이미 다른 곳으로 넘어가거나 사라진 것으로 확인된 URL 의 문제를 닫는다. */
 export async function closeIssuesForGoneUrls(
   client: IssueReconcileClient,
