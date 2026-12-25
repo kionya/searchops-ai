@@ -21,9 +21,11 @@ import {
   createRichdocContractBridge,
   createSearchOpsPrismaClient,
   parseRichdocContractConfigFromEnv,
+  recheckUncrawledIssues,
   reconcileSiteIssues
 } from "@searchops/db";
 
+import { findFixedRules } from "./issue-recheck.js";
 import { processAndPersistCrawlJob } from "./processor.js";
 
 // 계약 상한(100)을 넘기면 CrawlJobPayloadSchema 가 던지는데, 그 parse 는 프로세서의
@@ -164,6 +166,17 @@ async function main(): Promise<void> {
                 ? "건너뜀(크롤 미완료·차단 의심)"
                 : `resolved=${reconciled.resolved} reopened=${reconciled.reopened} ignored=${reconciled.ignored}`)
           );
+          if (!reconciled.skipped) {
+            const rechecked = await recheckUncrawledIssues(issueReconcileClient, {
+              crawlRunId: crawlRun.id,
+              findFixed: findFixedRules,
+              siteId: site.id
+            });
+            console.log(
+              `[batch-crawl] ${site.domain} 수집 밖 재판정 pages=${rechecked.pages} resolved=${rechecked.resolved} ` +
+                `remaining=${rechecked.remaining}${rechecked.truncated ? " (상한 초과 — 일부만 봤다)" : ""}`
+            );
+          }
         } catch (error) {
           failures += 1;
           console.error(`[batch-crawl] ${site.domain} 후처리 실패(reconcile)`, error);

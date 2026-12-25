@@ -177,6 +177,7 @@ export {
   closeIssuesForGoneUrls,
   createPrismaIssueReconcileClient,
   issueKey,
+  recheckUncrawledIssues,
   reconcileSiteIssues,
   type IssueReconcileClient,
   type ReconcileIssueRow

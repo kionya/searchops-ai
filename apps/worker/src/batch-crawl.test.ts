@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
     summary: { crawledPages: 1, failedPages: 0 },
   })),
   readRichdocContract: vi.fn((): { siteIds: string[] } => ({ siteIds: [] })),
+  recheckUncrawledIssues: vi.fn(async (_client: unknown, _input: unknown) => ({ pages: 0, remaining: 0, resolved: 0, truncated: false })),
   reconcileSiteIssues: vi.fn(async (_client: unknown, _input: unknown) => ({ ignored: 0, reopened: 0, resolved: 0, skipped: false })),
   siteFindMany: vi.fn(async (): Promise<{ archivedAt: Date | null; domain: string; id: string }[]> => [
     { archivedAt: null, domain: "keep.example", id: "site_keep" },
@@ -32,6 +33,7 @@ vi.mock("@searchops/db", () => ({
   createRichdocContractBridge: mocks.createRichdocContractBridge,
   createSearchOpsPrismaClient: mocks.createSearchOpsPrismaClient,
   parseRichdocContractConfigFromEnv: mocks.readRichdocContract,
+  recheckUncrawledIssues: mocks.recheckUncrawledIssues,
   reconcileSiteIssues: mocks.reconcileSiteIssues,
 }));
 vi.mock("./processor.js", () => ({
@@ -90,6 +92,7 @@ describe("batch crawl", () => {
 
     expect(mocks.reconcileSiteIssues).toHaveBeenCalledTimes(2);
     expect(mocks.reconcileSiteIssues.mock.calls[0]?.[1]).toEqual({ crawlRunId: "crawl_1", siteId: "site_keep" });
+    expect(mocks.recheckUncrawledIssues).toHaveBeenCalledTimes(2);
   });
 
   it("marks the batch failed but keeps going when reconcile throws", async () => {

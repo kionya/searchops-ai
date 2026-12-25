@@ -147,6 +147,34 @@ describe("runRedirectCheckForSite", () => {
     expect(d.upsert.mock.calls.map((call) => (call[0] as { sourceKey: string }).sourceKey)).not.toContain("legacy-redirect:site_1:broken");
   });
 
+  // 옛 첫 화면은 홈으로 가는 것이 정상이다(원장 확인 2026-12-25).
+  it.each([
+    ["홈으로 이동", { finalUrl: `${W}/`, statusCode: 200 }, false],
+    ["다른 페이지로 이동", { finalUrl: `${W}/about`, statusCode: 200 }, true],
+    ["다른 사이트의 첫 화면으로 이동", { finalUrl: "https://other.example/", statusCode: 200 }, true],
+    ["404", { finalUrl: `${W}/index.php`, statusCode: 404 }, true],
+    ["503", { finalUrl: `${W}/`, statusCode: 503 }, true],
+    ["응답 없음", "error" as const, true]
+  ])("treats /index.php as home-expected: %s", async (_label, response, isProblem) => {
+    const d = deps({
+      [`${W}/a`]: { finalUrl: `${W}/b`, statusCode: 200 },
+      [`${W}/deep`]: { finalUrl: `${W}/`, statusCode: 200 },
+      [`${W}/index.php`]: response
+    });
+    const result = await runRedirectCheckForSite(d, site);
+    const draftOf = (name: string) =>
+      d.upsert.mock.calls.map((call) => call[0] as { sourceKey: string; draft: { description: string } | null }).find((input) => input.sourceKey === `legacy-redirect:site_1:${name}`)?.draft;
+    expect(result.homeOnly).toBe(1);
+    expect(draftOf("home_only")?.description).toContain("/deep");
+    expect(draftOf("home_only")?.description).not.toContain("/index.php");
+    expect(draftOf("broken")).toBeNull();
+    if (isProblem) {
+      expect(draftOf("home_expected")?.description).toContain(`${W}/index.php`);
+    } else {
+      expect(draftOf("home_expected")).toBeNull();
+    }
+  });
+
   it("does nothing when there are no legacy candidates", async () => {
     const d = deps({});
     const result = await runRedirectCheckForSite(d, site);

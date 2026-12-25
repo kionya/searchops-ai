@@ -2,7 +2,10 @@ import type { SourceWorkOrderDraft } from "@searchops/db";
 
 // 리뉴얼 옛 주소 점검의 판정부. 실제 DB·네트워크는 batch-redirect-check.ts 가 deps 로 넣는다.
 
-export type LegacyUrlOutcome = "ok" | "home_only" | "broken" | "unknown";
+export type LegacyUrlOutcome = "ok" | "home_only" | "not_home" | "broken" | "unknown";
+
+// 옛 첫 화면이라 홈으로 가는 것이 맞는 주소(원장 확인 2026-12-25). 홈이 아닌 곳으로 가거나 안 열리면 문제다.
+const homeExpectedUrls = new Set(["https://www.gowoonmom.co.kr/index.php"]);
 
 // 2026-11-15 고운몸 실측 후보 255개 → 12-12 에 400 을 넘어 매일 잘렸다. 잘리면 그날의 broken 0 을
 // "해결"로 믿지 않아(아래) 이미 고친 404 할 일이 아침 요약에 계속 남았다. 400건 = 49초 실측이라
@@ -28,6 +31,10 @@ export function classifyLegacyUrl(
   if (result.statusCode !== 200) {
     return "unknown";
   }
+  if (homeExpectedUrls.has(originalUrl)) {
+    const { origin, pathname } = new URL(result.finalUrl);
+    return origin === new URL(originalUrl).origin && pathname === "/" ? "ok" : "not_home";
+  }
   const original = new URL(originalUrl).pathname;
   const final = new URL(result.finalUrl).pathname;
   // 깊은 주소가 홈으로만 넘어가면 구글은 soft 404 로 본다(설계 단계 0).
@@ -45,11 +52,13 @@ interface Check {
 export function buildLegacyWorkOrderDrafts(
   domain: string,
   checks: readonly Check[],
-): { readonly broken: SourceWorkOrderDraft | null; readonly homeOnly: SourceWorkOrderDraft | null } {
+): { readonly broken: SourceWorkOrderDraft | null; readonly homeOnly: SourceWorkOrderDraft | null; readonly homeExpected: SourceWorkOrderDraft | null } {
   // 4주 노출+방문이 1 이하인 404 는 할 일로 만들지 않는다 — 분석 기록의 잘린 경로("/index.p")까지
   // P0 로 올라와 아침 요약을 차지했다(2026-12-13). 방문이 있는 주소는 그대로 잡는다.
-  const broken = checks.filter((check) => check.outcome === "broken" && check.traffic >= minBrokenTraffic);
+  const broken = checks.filter((check) => check.outcome === "broken" && check.traffic >= minBrokenTraffic && !homeExpectedUrls.has(check.url));
   const homeOnly = checks.filter((check) => check.outcome === "home_only");
+  // 지정한 주소라 방문 수와 상관없이, 일시 오류(5xx·응답 없음)도 "안 열림"으로 알린다. 돌아오면 다음 점검이 닫는다.
+  const homeExpected = checks.filter((check) => homeExpectedUrls.has(check.url) && check.outcome !== "ok");
   return {
     broken:
       broken.length === 0
@@ -83,6 +92,21 @@ export function buildLegacyWorkOrderDrafts(
             priority: "p2",
             problem: `옛 주소 ${homeOnly.length}개가 맞는 페이지가 아니라 홈으로만 넘어갑니다.`,
             title: `옛 주소 ${homeOnly.length}개가 홈으로만 연결됨 — 맞는 페이지로 연결 권장`,
+            verificationMethod: "SearchOps 가 매일 옛 주소를 다시 열어 확인합니다."
+          },
+    homeExpected:
+      homeExpected.length === 0
+        ? null
+        : {
+            acceptanceCriteria: ["다음 날 점검에서 이 주소가 홈으로 넘어가고 홈이 열린다."],
+            description: urlTable(homeExpected),
+            estimatedEffort: "s",
+            impact: "옛 첫 화면 주소로 들어온 방문자가 홈을 보지 못합니다.",
+            instructions: ["아래 주소가 홈(/)으로 301 한 번에 넘어가도록 되돌려 주세요."],
+            ownerType: "developer",
+            priority: "p1",
+            problem: `홈으로 가야 하는 옛 첫 화면 주소 ${homeExpected.length}개가 다른 곳으로 가거나 열리지 않습니다.`,
+            title: `옛 첫 화면 주소 ${homeExpected.length}개가 홈으로 연결되지 않음`,
             verificationMethod: "SearchOps 가 매일 옛 주소를 다시 열어 확인합니다."
           }
   };
@@ -141,6 +165,7 @@ export interface RedirectCheckResult {
   readonly checked: number;
   readonly ok: number;
   readonly homeOnly: number;
+  readonly notHome: number;
   readonly broken: number;
   readonly unknown: number;
   /** 후보가 상한을 넘어 일부만 봤다. 이날은 404 할 일을 닫지 않는다. */
@@ -153,7 +178,7 @@ export async function runRedirectCheckForSite(
 ): Promise<RedirectCheckResult> {
   const loaded = await deps.loadCandidates(site.id);
   if (loaded === null) {
-    return { aborted: true, broken: 0, checked: 0, homeOnly: 0, ok: 0, unknown: 0 };
+    return { aborted: true, broken: 0, checked: 0, homeOnly: 0, notHome: 0, ok: 0, unknown: 0 };
   }
   const truncated = loaded.length > legacyCandidateLimit;
   const candidates = loaded.slice(0, legacyCandidateLimit);
@@ -184,6 +209,7 @@ export async function runRedirectCheckForSite(
     broken: count("broken"),
     checked: checks.length,
     homeOnly: count("home_only"),
+    notHome: count("not_home"),
     ok: count("ok"),
     unknown: count("unknown"),
     truncated
@@ -203,6 +229,10 @@ export async function runRedirectCheckForSite(
     await deps.upsert({ ...base, draft: drafts.broken, mode: "track", sourceKey: `legacy-redirect:${site.id}:broken` });
   }
   await deps.upsert({ ...base, draft: drafts.homeOnly, mode: "track", sourceKey: `legacy-redirect:${site.id}:home_only` });
+  // 이번에 실제로 본 날만 열고 닫는다.
+  if (checks.some((check) => homeExpectedUrls.has(check.url))) {
+    await deps.upsert({ ...base, draft: drafts.homeExpected, mode: "track", sourceKey: `legacy-redirect:${site.id}:home_expected` });
+  }
   for (const key of ["sitemap-naver", "sitemap-google"] as const) {
     await deps.upsert({ ...base, draft: checklistDrafts[key], mode: "create_once", sourceKey: `checklist:${site.id}:${key}` });
   }
