@@ -27,19 +27,13 @@ jobs:
     name: 웹 화면 서버 응답 확인
     runs-on: ubuntu-latest
     env:
-      # 배포 대상 URL(현재 https://searchops-api.onrender.com). 호스트를 옮길 수 있어 하드코딩하지 않는다.
-      #   gh variable set SEARCHOPS_API_BASE --repo kionya/searchops-ai --body 'https://<host>'
-      # 미설정이면 배포 전으로 보고 조용히 건너뛴다(죽은 URL 을 5분마다 두드리지 않기 위해).
-      API_BASE: ${{ vars.SEARCHOPS_API_BASE }}
+      # 우리 주소를 쓴다. onrender.com 주소는 잠든 무료 서버를 깨우는 자동 요청을 429 로 거절한다(2026-12-26 실측).
+      # 호스트를 옮겨도 이 주소는 그대로다(DNS 만 바꾼다).
+      API_BASE: https://api.totopapa.com
     steps:
       - name: Probe /health (liveness)
         run: |
           set -euo pipefail
-
-          if [ -z "${API_BASE:-}" ]; then
-            echo "::warning::SEARCHOPS_API_BASE repo variable 미설정 — 배포 전/이전 중으로 보고 건너뛴다."
-            exit 0
-          fi
 
           # Render 무료 플랜은 유휴 15분 뒤 잠들고, 깨어나는 데 30~60초 걸린다(실측 30초+).
           # 예약 실행은 GitHub 사정으로 몇 시간씩 벌어져 대부분 콜드스타트를 맞으므로
